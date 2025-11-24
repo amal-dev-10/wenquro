@@ -54,44 +54,52 @@
     once: true,
   });
 </script>
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
+<script type="module">
+  import { getList, getImageByID } from './service/api.js'
+
+  document.addEventListener('DOMContentLoaded',async () => {
     const container = document.getElementById('services-container');
     if (!container) return;
 
-    fetch('services-data.json')
-      .then(response => response.json())
-      .then(services => {
-        let content = '';
-        services.forEach((service, index) => {
-          // Alternate layout: add 'reversed' class for even-numbered items (index 1, 3, etc.)
-          const isReversed = (index % 2 !== 0);
+    const s = await getList("services");
 
-          content += `
-            <section id="${service.id}" class="our-product section-${index + 1}">
-                <div class="our-product-container ${isReversed ? 'reversed' : ''}">
-                    <div class="image-content">
-                        <img src="${service.servicePageImage}" alt="${service.title}">
-                    </div>
-                    <div class="frame">
-                        <h1 data-aos="slide-up" data-aos-delay="200">${service.title}</h1>
-                        <p data-aos="fade-in" data-aos-delay="200">${service.servicePageDescription}</p>
-                    </div>
+    const allP = s.map(x => {
+      return getImageByID(x.values.image, "services").then(r => {
+        x.values.attachment = r;
+        return x
+      });
+    });
+
+    const services = await Promise.all(allP);
+
+    let content = '';
+    services.forEach((service, index) => {
+      // Alternate layout: add 'reversed' class for even-numbered items (index 1, 3, etc.)
+      const isReversed = (index % 2 !== 0);
+      
+      content += `
+        <section id="${service.recordID}" class="our-product section-${index + 1}">
+            <div class="our-product-container ${isReversed ? 'reversed' : ''}">
+                <div class="image-content">
+                    <img src="${service.values.attachment}" alt="${service.values.title}">
                 </div>
-            </section>
-          `;
-        });
-        container.innerHTML = content;
+                <div class="frame">
+                    <h1 data-aos="slide-up" data-aos-delay="200">${service.values.title}</h1>
+                    <p data-aos="fade-in" data-aos-delay="200">${service.values.text}</p>
+                </div>
+            </div>
+        </section>
+      `;
+    });
+    container.innerHTML = content;
 
-        // Re-initialize AOS to animate the newly added content
-        if (typeof AOS !== 'undefined') {
-          AOS.init({
-            duration: 1000,
-            once: true,
-          });
-        }
-      })
-      .catch(error => console.error('Error loading services:', error));
+    // Re-initialize AOS to animate the newly added content
+    if (typeof AOS !== 'undefined') {
+      AOS.init({
+        duration: 1000,
+        once: true,
+      });
+    }
   });
 </script>
 </body>

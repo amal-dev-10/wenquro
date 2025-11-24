@@ -55,14 +55,6 @@
           <div class="input-group">
             <input type="tel" id="phone" placeholder="Phone Number" required />
             <select id="position" required>
-              <option value="" disabled selected>Position Applying For</option>
-              <option value="hvac-technician">HVAC Technician</option>
-              <option value="electrician">Electrician</option>
-              <option value="plumber">Plumber</option>
-              <option value="civil-engineer">Civil Engineer</option>
-              <option value="site-supervisor">Site Supervisor</option>
-              <option value="mep-engineer">MEP Engineer</option>
-              <option value="general-inquiry">General Inquiry / Other</option>
             </select>
           </div>
 
@@ -90,47 +82,52 @@
   </script>
 
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-  <script src="careers-email.js"></script> <script>
-    document.addEventListener('DOMContentLoaded', () => {
+  <script src="careers-email.js"></script> <script type="module">
+    import {getList } from './service/api.js'
+    document.addEventListener('DOMContentLoaded', async () => {
       const vacanciesList = document.getElementById('vacancies-list');
+      const selectOption = document.getElementById("position");
+
       if (!vacanciesList) return;
 
-      fetch('job-vacancies.json')
-        .then(response => response.json())
-        .then(vacancies => {
-          if (vacancies.length === 0) {
-            vacanciesList.innerHTML = '<p style="text-align:center;">There are no current openings at this time. Please check back later or submit a general application below.</p>';
-            return;
-          }
+      const vacancies = await getList("careers");
 
-          let html = '';
-          vacancies.forEach(job => {
-            html += `
-              <div class="job-vacancy-card" data-aos="fade-up" data-aos-delay="100">
-                <div class="job-header">
-                  <h3>${job.title}</h3>
-                  <span class="job-type">${job.type}</span>
-                </div>
-                <div class="job-location">
-                  <i class="fas fa-map-marker-alt"></i> ${job.location}
-                </div>
-                <ul class="job-description">
-                  ${job.description.map(item => `<li>${item}</li>`).join('')}
-                </ul>
-              </div>
-            `;
-          });
-          vacanciesList.innerHTML = html;
-          
-          // Re-init AOS for new elements
-          if (typeof AOS !== 'undefined') {
-            AOS.init({ duration: 1000, once: true });
-          }
-        })
-        .catch(error => {
-          console.error('Error loading job vacancies:', error);
-          vacanciesList.innerHTML = '<p style="text-align:center; color: red;">Could not load job openings.</p>';
-        });
+      if (vacancies.length === 0) {
+        vacanciesList.innerHTML = '<p style="text-align:center;">There are no current openings at this time. Please check back later or submit a general application below.</p>';
+        return;
+      }
+
+      let html = '';
+      let selectHtml = '<option value="" disabled selected>Position Applying For</option>'
+      vacancies.forEach(job => {
+        selectHtml += `
+          <option value="${job.values.position}">${job.values.position}</option>
+        `;
+        html += `
+          <div class="job-vacancy-card" data-aos="fade-up" data-aos-delay="100">
+            <div class="job-header">
+              <h3>${job.values.position}</h3>
+              <span class="job-type">${job.values.jobType}</span>
+            </div>
+            <div class="job-location">
+              <i class="fas fa-map-marker-alt"></i> ${job.values.place}
+            </div>
+            <ul class="job-description">
+              ${job.values.description}
+            </ul>
+          </div>
+        `;
+      });
+      vacanciesList.innerHTML = html;
+
+      if(selectOption){
+        selectOption.innerHTML = selectHtml
+      }
+      
+      // Re-init AOS for new elements
+      if (typeof AOS !== 'undefined') {
+        AOS.init({ duration: 1000, once: true });
+      }
     });
   </script>
   </body>
